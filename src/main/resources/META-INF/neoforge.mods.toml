@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="yamiat_stigmas"
+version="0.1.0"
+displayName="Yamiat Stigmas"
+authors="Ex"
+description='''Individualized, player-exclusive supernatural abilities.'''
+[[dependencies.yamiat_stigmas]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.yamiat_stigmas]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

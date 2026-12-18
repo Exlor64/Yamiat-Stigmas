@@ -1,33 +1,64 @@
 # Yamiat Stigmas
 
-A Minecraft mod that gives selected players individualized supernatural powers called Stigmas.
+Individual supernatural abilities for specific Minecraft players.
 
-## Project targets
+**Minecraft 1.21.1 · NeoForge · Java 21 · Author: Ex · MIT**
 
-- Minecraft 1.21.1
-- NeoForge
-- Java 21
-- Author: Ex
-- Initial development version: 0.1.0
-- Mod ID: `yamiat_stigmas`
+## 0.1.0 — Skybound Architect
 
-## Core design
+The initial Stigma belongs exclusively to the authenticated UUID of `1carus___`. The server records the binding persistently when that player joins. Subsequent username changes do not alter ownership. An offline-mode or UUID-changing authentication proxy may require an administrator to assign the actual server-side UUID using the command below.
 
-- Stigmas are assigned to specific players by UUID and persist across deaths, server restarts, and username changes.
-- A configurable activation keybind toggles the assigned Stigma on or off.
-- When inactive, controls behave normally.
-- When active, individual Stigmas can use existing attack, use, movement, jump, sneak, sprint, and other inputs, including combinations, holds, and release events. Additional contextual keys may be provided for powers that need them.
-- Each Stigma defines its own behavior, abilities, costs, cooldowns, progression, drawbacks, and presentation. There is no mandatory shared energy system.
-- The server is authoritative for ownership, activation, and ability effects. Clients handle input and presentation.
-- Administrative commands will support assignment, removal, inspection, and testing.
+Press **G** (configurable under Controls → Yamiat Stigmas) to transform into a wisp of light. Normal movement controls provide creative-style flight: WASD, jump to ascend, sneak to descend. The transformation is tethered to a fixed 3D sphere centered at the activation position. At the boundary, outward velocity is removed and the player is corrected within the sphere. Solid-block collision remains enabled, and the form ends if it cannot safely enforce the boundary.
 
-## Development roadmap
+In this initial prototype, the wisp cannot attack, mine, or use blocks/items, is not invulnerable, and retains its normal collision box. Toggle off, run out of energy, die, change dimension/game mode, or disconnect to end the form. It does not grant sustained flight after deactivation. The wisp is shown using bright particles and hidden player/hand rendering; it is not yet a custom model.
 
-1. Set up a Java 21 NeoForge 1.21.1 development project.
-2. Implement the persistent ownership, activation, and input framework with multiplayer-safe networking.
-3. Implement the first player-specific Stigma once its design is specified.
-4. Test on both the client and dedicated server, then produce versioned builds.
+Both client and dedicated server require the mod. Ownership and energy are stored in the world's saved data; the active form is not intended to persist across logouts.
 
-## Status
+## Server balance
 
-Design and repository initialization. Gameplay implementation and build verification have not begun.
+The server config controls balance, and the in-game commands below update the same config immediately and persist changes. Server-wide and individual scales multiply together. For Skybound Architect they scale the base radius, while energy settings remain separately configurable.
+
+| Setting | Default |
+|---|---:|
+| Global scale | 1.0 |
+| Skybound Architect scale | 1.0 |
+| Base radius | 24 blocks |
+| Maximum Stigma energy | 100 |
+| Active drain | 5 energy/second |
+| Inactive recharge | 2.5 energy/second |
+
+At default settings this permits up to 20 seconds of continuous use and a 40-second recharge at 20 ticks per second. Inactive energy regenerates while the owner is online, not while offline.
+
+### Commands
+
+| Command | Purpose |
+|---|---|
+| /stigma status | Inspect your Stigma |
+| /stigma inspect <player> | Inspect another player |
+| /stigma owner skybound_architect | Show bound owner UUID |
+| /stigma scale global [value] | Inspect/set every Stigma's global multiplier |
+| /stigma scale skybound_architect [value] | Inspect/set this Stigma's multiplier |
+| /stigma config skybound_architect | Inspect effective configuration |
+| /stigma config skybound_architect radius [value] | Inspect/set the base radius |
+| /stigma config skybound_architect capacity [value] | Inspect/set energy capacity |
+| /stigma config skybound_architect drain [value] | Inspect/set energy drained per second |
+| /stigma config skybound_architect regen [value] | Inspect/set energy regenerated per second |
+| /stigma energy <player> <amount> | Set a player's current energy |
+| /stigma assign skybound_architect <player> | Transfer exclusive Stigma ownership to an online player |
+| /stigma revoke skybound_architect | Revoke the Stigma (disables its default automatic binding) |
+
+Administrative commands require permission level 2. Multipliers accept 0.1–10; the base radius accepts 1–128 blocks. Scaling can be modified during gameplay; changing it also changes the effective radius of an existing transformation.
+
+## Development
+
+Build using JDK 21:
+
+```sh
+./gradlew build
+```
+
+On Windows use `gradlew.bat build`. The source includes a dependency-free balance rules regression test, also registered as `stigmaRulesTest` in Gradle.
+
+## Verification status
+
+The balance-rule checks run independently of Minecraft. The Minecraft/NeoForge build and live client/server behavior must be verified before distribution. The development workspace currently cannot resolve Gradle plugin dependencies over its Java network connection.
