@@ -42,7 +42,59 @@ public final class StigmaRulesTest {
         check(tests.get(other) != null);
         tests.clearAll();
         check(tests.get(other) == null);
+        architectChecks();
         System.out.println("Passed " + assertions + " Stigma rules checks.");
+    }
+    private static void architectChecks() {
+        var start = new ArchitectStroke.Cell(0, 10, 0);
+        var stroke = new ArchitectStroke(start, 1, 1024);
+        check(stroke.append(new ArchitectStroke.Cell(2, 10, 0), c -> true));
+        check(stroke.size() == 3);
+        check(stroke.append(new ArchitectStroke.Cell(2, 10, 2), c -> true));
+        check(stroke.size() == 5);
+        check(stroke.append(new ArchitectStroke.Cell(2, 10, 0), c -> true));
+        check(stroke.size() == 5);
+        check(stroke.append(new ArchitectStroke.Cell(2, 10, 2), c -> true));
+        check(!stroke.append(new ArchitectStroke.Cell(2, 11, 2), c -> true));
+        check(!stroke.append(new ArchitectStroke.Cell(Integer.MAX_VALUE, 10, 2), c -> true));
+        var free = ArchitectShapes.plan(stroke, start, 1, 1, 3, 32, 1024, ArchitectShapes.Mode.FREEHAND);
+        check(free.valid() && free.cells().size() == 15);
+        check(free.cells().contains(new ArchitectStroke.Cell(2, 12, 2)));
+        check(!free.cells().contains(new ArchitectStroke.Cell(1, 11, 1)));
+        var line = ArchitectShapes.plan(stroke, start, 1, -1, 2, 32, 1024, ArchitectShapes.Mode.LINE);
+        check(line.valid() && line.cells().size() == 6);
+        check(line.cells().contains(new ArchitectStroke.Cell(1, 9, 1)));
+        var square = ArchitectShapes.plan(stroke, start, 1, 1, 3, 32, 1024, ArchitectShapes.Mode.SQUARE);
+        check(square.valid() && square.cells().size() == 27);
+        var cube = ArchitectShapes.plan(stroke, start, 1, 1, 3, 32, 1024, ArchitectShapes.Mode.CUBE);
+        check(cube.valid() && cube.cells().size() == 26);
+        check(!cube.cells().contains(new ArchitectStroke.Cell(1, 11, 1)));
+        var big = new ArchitectStroke(start, 1, 1024);
+        big.append(new ArchitectStroke.Cell(4, 10, 4), c -> true);
+        var circle = ArchitectShapes.plan(big, start, 1, 1, 2, 32, 1024, ArchitectShapes.Mode.CIRCLE);
+        check(circle.valid() && circle.cells().size() == 42);
+        var sphere = ArchitectShapes.plan(big, start, 1, 1, 5, 32, 1024, ArchitectShapes.Mode.SPHERE);
+        check(sphere.valid() && sphere.cells().size() < 125);
+        check(!sphere.cells().contains(new ArchitectStroke.Cell(2, 12, 2)));
+        check(sphere.cells().contains(new ArchitectStroke.Cell(2, 14, 2)));
+        var pyramid = ArchitectShapes.plan(big, start, 1, 1, 5, 32, 1024, ArchitectShapes.Mode.PYRAMID);
+        check(pyramid.valid() && pyramid.cells().contains(new ArchitectStroke.Cell(2, 14, 2)));
+        check(!pyramid.cells().contains(new ArchitectStroke.Cell(2, 11, 2)));
+        var wall = new ArchitectStroke(new ArchitectStroke.Cell(12, 0, 0), 0, 1024);
+        wall.append(new ArchitectStroke.Cell(12, 2, 2), c -> true);
+        var wallCube = ArchitectShapes.plan(wall, new ArchitectStroke.Cell(12, 0, 0), 0, -1, 3, 32, 1024, ArchitectShapes.Mode.CUBE);
+        check(wallCube.valid() && wallCube.cells().size() == 26);
+        check(wallCube.cells().contains(new ArchitectStroke.Cell(10, 2, 2)));
+        check(!wallCube.cells().contains(new ArchitectStroke.Cell(11, 1, 1)));
+        check(!ArchitectShapes.plan(stroke, start, 1, 1, 10, 32, 10, ArchitectShapes.Mode.SQUARE).valid());
+        check(!ArchitectShapes.plan(stroke, start, 1, 1, 33, 32, 1024, ArchitectShapes.Mode.CUBE).valid());
+        check(ArchitectShapes.Mode.FREEHAND.step(-1) == ArchitectShapes.Mode.PYRAMID);
+        check(ArchitectShapes.Mode.byId(99) == null);
+        near(0.1 * 100, 10);
+        check(ArchitectStroke.firstReserveSlot(36, 0, i -> i == 0 || i == 12) == 12);
+        check(ArchitectStroke.firstReserveSlot(36, 4, i -> i == 4) == -1);
+        check(ArchitectStroke.firstReserveSlot(36, 0, i -> i == 18 || i == 5) == 5);
+        check(ArchitectStroke.firstReserveSlot(36, 4, i -> false) == -1);
     }
     private static void near(double a, double b) { check(Math.abs(a - b) < 1.0e-9); }
     private static void check(boolean condition) {

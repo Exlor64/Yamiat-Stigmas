@@ -5,6 +5,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -53,6 +56,36 @@ public final class StigmaController {
             clearTest(player);
             player.displayClientMessage(Component.literal("Stigma test access removed."), true);
         }
+    }
+
+    private static SkyboundBuilding building(ServerPlayer player) {
+        verifyTestPermission(player);
+        if (!player.isAlive() || effectiveType(player, StigmaData.get(player.server)) != StigmaType.SKYBOUND_ARCHITECT) return null;
+        return ACTIVE.get(player.getUUID()) instanceof SkyboundArchitect skybound ? skybound.building : null;
+    }
+
+    public static void beginBuild(ServerPlayer player, int token) {
+        SkyboundBuilding building = building(player);
+        if (building != null) building.begin(player, token);
+        else PacketDistributor.sendToPlayer(player, new StigmaNetwork.BuildReady(token, BlockPos.ZERO, 0, 0, 0, 0));
+    }
+    public static void buildPoint(ServerPlayer player, int token, BlockPos target) {
+        SkyboundBuilding building = building(player);
+        if (building != null) building.point(player, token, target);
+    }
+    public static void finishBuild(ServerPlayer player, int token, int depth, int mode) {
+        SkyboundBuilding building = building(player);
+        if (building != null) building.finish(player, token, depth, mode);
+    }
+    public static void cancelBuild(ServerPlayer player, int token) {
+        SkyboundBuilding building = building(player);
+        if (building != null) building.cancel(token);
+    }
+    public static boolean permitsBuildClick(ServerPlayer player, PlayerInteractEvent.RightClickBlock event) {
+        return ACTIVE.get(player.getUUID()) instanceof SkyboundArchitect skybound && skybound.building.permitsClick(event);
+    }
+    public static void validateBuildPlacement(ServerPlayer player, BlockEvent.EntityPlaceEvent event) {
+        if (ACTIVE.get(player.getUUID()) instanceof SkyboundArchitect skybound) skybound.building.validatePlacement(event);
     }
 
     public static boolean blocksInteraction(ServerPlayer player) {

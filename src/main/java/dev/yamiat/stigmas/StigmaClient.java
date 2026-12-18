@@ -11,6 +11,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -32,6 +34,7 @@ public final class StigmaClient {
     public static final class Gameplay {
         @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
+            SkyboundBuildClient.tick(mc);
             while (TOGGLE.consumeClick()) {
                 if (mc.player != null && mc.screen == null) PacketDistributor.sendToServer(new StigmaNetwork.Toggle());
             }
@@ -46,10 +49,14 @@ public final class StigmaClient {
         @SubscribeEvent public static void interaction(InputEvent.InteractionKeyMappingTriggered event) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && StigmaNetwork.clientIsWisp(mc.player.getUUID())) {
+                if (event.isUseItem()) SkyboundBuildClient.begin(mc);
                 event.setCanceled(true);
                 event.setSwingHand(false);
             }
         }
-        @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { StigmaNetwork.clearClientState(); }
+        @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent event) { SkyboundBuildClient.scroll(event); }
+        @SubscribeEvent public static void renderWorld(RenderLevelStageEvent event) { SkyboundBuildClient.render(event); }
+        @SubscribeEvent public static void hud(RenderGuiEvent.Post event) { SkyboundBuildClient.hud(event); }
+        @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { SkyboundBuildClient.logout(); StigmaNetwork.clearClientState(); }
     }
 }

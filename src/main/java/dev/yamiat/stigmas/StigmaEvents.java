@@ -8,6 +8,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 public final class StigmaEvents {
@@ -39,7 +40,12 @@ public final class StigmaEvents {
     }
     @SubscribeEvent public static void attack(AttackEntityEvent event) { if (blocked(event)) event.setCanceled(true); }
     @SubscribeEvent public static void mine(PlayerInteractEvent.LeftClickBlock event) { if (blocked(event)) event.setCanceled(true); }
-    @SubscribeEvent public static void useBlock(PlayerInteractEvent.RightClickBlock event) { if (blocked(event)) event.setCanceled(true); }
+    @SubscribeEvent public static void useBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity() instanceof ServerPlayer player && blocked(event) && !StigmaController.permitsBuildClick(player, event)) event.setCanceled(true);
+    }
+    @SubscribeEvent public static void buildPlacement(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) StigmaController.validateBuildPlacement(player, event);
+    }
     @SubscribeEvent public static void useItem(PlayerInteractEvent.RightClickItem event) { if (blocked(event)) event.setCanceled(true); }
     @SubscribeEvent public static void interact(PlayerInteractEvent.EntityInteract event) { if (blocked(event)) event.setCanceled(true); }
     @SubscribeEvent public static void interactSpecific(PlayerInteractEvent.EntityInteractSpecific event) { if (blocked(event)) event.setCanceled(true); }

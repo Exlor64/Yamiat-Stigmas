@@ -2,6 +2,7 @@ package dev.yamiat.stigmas;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.Locale;
 import java.util.UUID;
@@ -46,7 +47,12 @@ public final class StigmaCommands {
                 .then(setting("capacity", settings.capacity(), 1, 100000))
                 .then(setting("drain", settings.drain(), 0, 100000))
                 .then(setting("regen", settings.regen(), 0, 100000));
-            if (type == StigmaType.SKYBOUND_ARCHITECT) cfg.then(setting("radius", StigmaConfig.SKYBOUND_RADIUS, 1, 128));
+            if (type == StigmaType.SKYBOUND_ARCHITECT) cfg
+                .then(setting("radius", StigmaConfig.SKYBOUND_RADIUS, 1, 128))
+                .then(setting("build_reach", StigmaConfig.BUILD_REACH, 1, 128))
+                .then(setting("build_cost", StigmaConfig.BUILD_COST, 0, 100000))
+                .then(intSetting("build_max_depth", StigmaConfig.BUILD_MAX_DEPTH, 1, 128))
+                .then(intSetting("build_max_blocks", StigmaConfig.BUILD_MAX_BLOCKS, 1, 4096));
             config.then(cfg);
             assign.then(Commands.literal(type.id).then(Commands.argument("player", EntityArgument.player())
                 .executes(ctx -> assign(ctx.getSource(), type, EntityArgument.getPlayer(ctx, "player")))));
@@ -62,6 +68,17 @@ public final class StigmaCommands {
             .then(Commands.argument("value", DoubleArgumentType.doubleArg(min, max)).executes(ctx -> {
                 double number = DoubleArgumentType.getDouble(ctx, "value");
                 if (!Double.isFinite(number)) { ctx.getSource().sendFailure(Component.literal("Value must be finite.")); return 0; }
+                value.set(number);
+                StigmaConfig.SPEC.save();
+                return report(ctx.getSource(), name + " set to " + number);
+            }));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> intSetting(String name, ModConfigSpec.IntValue value, int min, int max) {
+        return Commands.literal(name)
+            .executes(ctx -> report(ctx.getSource(), name + " = " + value.get()))
+            .then(Commands.argument("value", IntegerArgumentType.integer(min, max)).executes(ctx -> {
+                int number = IntegerArgumentType.getInteger(ctx, "value");
                 value.set(number);
                 StigmaConfig.SPEC.save();
                 return report(ctx.getSource(), name + " set to " + number);
@@ -87,7 +104,10 @@ public final class StigmaCommands {
         StigmaConfig.Settings cfg = StigmaConfig.settings(type);
         String text = String.format(Locale.ROOT, "%s: scale %.2fx (effective %.2fx), capacity %.1f, drain %.2f/s, regen %.2f/s",
             type.displayName, cfg.scale().get(), cfg.multiplier(), cfg.capacity().get(), cfg.drain().get(), cfg.regen().get());
-        if (type == StigmaType.SKYBOUND_ARCHITECT) text += String.format(Locale.ROOT, ", radius %.2f blocks (effective %.2f)", StigmaConfig.SKYBOUND_RADIUS.get(), StigmaConfig.skyboundRadius());
+        if (type == StigmaType.SKYBOUND_ARCHITECT) text += String.format(Locale.ROOT,
+            ", radius %.2f blocks (effective %.2f), build reach %.2f, cost %.2f/block, maximum %d layers/%d blocks",
+            StigmaConfig.SKYBOUND_RADIUS.get(), StigmaConfig.skyboundRadius(), StigmaConfig.buildReach(), StigmaConfig.BUILD_COST.get(),
+            StigmaConfig.BUILD_MAX_DEPTH.get(), StigmaConfig.BUILD_MAX_BLOCKS.get());
         return report(source, text);
     }
 

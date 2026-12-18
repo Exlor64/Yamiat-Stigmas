@@ -14,6 +14,7 @@ import org.joml.Vector3f;
 /** A collision-respecting wisp, tethered to a fixed activation center in three dimensions. */
 public final class SkyboundArchitect implements ActiveStigma {
     private static final DustParticleOptions LIGHT = new DustParticleOptions(new Vector3f(1.0f, 0.95f, 0.70f), 1.35f);
+    final SkyboundBuilding building = new SkyboundBuilding();
     private final ResourceKey<Level> dimension;
     private final Vec3 anchor;
     private Vec3 lastValid;

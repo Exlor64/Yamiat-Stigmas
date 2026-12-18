@@ -4,6 +4,28 @@ Individual supernatural abilities for specific Minecraft players.
 
 **Minecraft 1.21.1 · NeoForge · Java 21 · Author: Ex · MIT**
 
+## 0.2.0 — Skybound Architect remote construction
+
+While transformed, hold a placeable block in your main hand and look at a block face within **24 blocks** of the wisp (configurable and scaled). Hold your normal use/right-click binding to begin a drawing; look around to trace on that fixed plane. Scroll to adjust extrusion layers outward from the original face. Release use to commit the preview. Hold **Ctrl + scroll** to switch between modes, even while drawing:
+
+- Freehand: draw a continuous block footprint, then extrude the entire footprint.
+- Line: straight line between the starting and ending cells.
+- Filled square / filled circle: a square or filled disc defined by the drag width, extruded solidly.
+- Hollow cube / sphere / pyramid: drag sets the square footprint; scroll changes the outward depth/height (a cube or sphere can stretch into a cuboid or ellipsoid).
+
+The preview is a gold per-block wireframe; blocked or out-of-reach cells appear red. The server validates the start, plane, limits, current range, ownership, held item, energy and inventory. Normal NeoForge placement events apply; only air cells are filled, and multi-position block items are not supported by this prototype. Materials with identical item components in the rest of the main inventory/hotbar are consumed first, then matching offhand blocks, and finally the held stack. Even creative testers must supply blocks. Only successful placements cost additional energy, **0.1 per block** by default; the normal flight drain also applies. Construction stops when energy or supplies run out. Changing the held item, opening a menu, or leaving wisp form cancels the preview.
+
+Server configuration (all values can be viewed or set with the corresponding command):
+
+| Setting | Default | Command suffix under /stigma config skybound_architect |
+|---|---:|---|
+| Base building reach | 24 blocks | build_reach |
+| Energy per successfully placed block | 0.1 | build_cost |
+| Maximum extrusion layers | 32 | build_max_depth |
+| Maximum blocks per drawing | 1024 | build_max_blocks |
+
+The effective reach is capped at 128 blocks and the server limits a single drawing to at most 4096 planned blocks, even with large config values. Square/circular shapes have a maximum footprint width of 128 blocks. Both client and server must update to 0.2.0 (the network protocol changed).
+
 ## 0.1.1 — Operator testing
 
 Use `/stigma test skybound_architect` to temporarily test a Stigma without transferring ownership. Test grants start with full independent energy, use the normal activation controls, and support `/stigma status` and `/stigma energy <player> <amount>`. Use `/stigma test clear` to deactivate and restore normal ownership. Test grants are self-only, require operator permission level 2, and are cleared on logout, loss of operator permissions, or server shutdown. Your genuine Stigma’s stored energy does not change during testing. All registered Stigmas will be listed under the test command.
@@ -67,4 +89,4 @@ On Windows use `gradlew.bat build`. The source includes a dependency-free balanc
 
 ## Verification status
 
-The dependency-free balance and test-session rules passed 26 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.
+The dependency-free balance, test-session, geometry and inventory selection rules passed 61 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.

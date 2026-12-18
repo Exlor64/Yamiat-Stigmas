@@ -8,6 +8,10 @@ public final class StigmaConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.DoubleValue GLOBAL_SCALE;
     public static final ModConfigSpec.DoubleValue SKYBOUND_RADIUS;
+    public static final ModConfigSpec.DoubleValue BUILD_REACH;
+    public static final ModConfigSpec.DoubleValue BUILD_COST;
+    public static final ModConfigSpec.IntValue BUILD_MAX_DEPTH;
+    public static final ModConfigSpec.IntValue BUILD_MAX_BLOCKS;
     public static final Map<StigmaType, Settings> STIGMAS = new EnumMap<>(StigmaType.class);
 
     public record Settings(ModConfigSpec.DoubleValue scale, ModConfigSpec.DoubleValue capacity,
@@ -28,6 +32,14 @@ public final class StigmaConfig {
         ));
         SKYBOUND_RADIUS = builder.comment("Base spherical movement radius in blocks, before scale multipliers.")
             .defineInRange("radius", 24.0, 1.0, 128.0);
+        BUILD_REACH = builder.comment("Base building reach from the wisp, in blocks, before power scaling (effective reach capped at 128).")
+            .defineInRange("buildReach", 24.0, 1.0, 128.0);
+        BUILD_COST = builder.comment("Stigma energy consumed by each successfully placed block.")
+            .defineInRange("buildCostPerBlock", 0.1, 0.0, 100000.0);
+        BUILD_MAX_DEPTH = builder.comment("Maximum layers of a drawn footprint, including the first layer.")
+            .defineInRange("buildMaxDepth", 32, 1, 128);
+        BUILD_MAX_BLOCKS = builder.comment("Maximum proposed blocks per released drawing; limits server work.")
+            .defineInRange("buildMaxBlocks", 1024, 1, 4096);
         builder.pop();
         SPEC = builder.build();
     }
@@ -35,5 +47,6 @@ public final class StigmaConfig {
     private StigmaConfig() {}
 
     public static Settings settings(StigmaType type) { return STIGMAS.get(type); }
+    public static double buildReach() { return Math.min(128, BUILD_REACH.get() * settings(StigmaType.SKYBOUND_ARCHITECT).multiplier()); }
     public static double skyboundRadius() { return SKYBOUND_RADIUS.get() * settings(StigmaType.SKYBOUND_ARCHITECT).multiplier(); }
 }
