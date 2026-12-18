@@ -4,6 +4,10 @@ Individual supernatural abilities for specific Minecraft players.
 
 **Minecraft 1.21.1 · NeoForge · Java 21 · Author: Ex · MIT**
 
+## 0.2.1 — Lower flight drain
+
+Skybound Architect now defaults to 0.25 Stigma energy per second while active. Existing saved server configuration is preserved; use `/stigma config skybound_architect drain 0.25` to update an existing setting.
+
 ## 0.2.0 — Skybound Architect remote construction
 
 While transformed, hold a placeable block in your main hand and look at a block face within **24 blocks** of the wisp (configurable and scaled). Hold your normal use/right-click binding to begin a drawing; look around to trace on that fixed plane. Scroll to adjust extrusion layers outward from the original face. Release use to commit the preview. Hold **Ctrl + scroll** to switch between modes, even while drawing:
@@ -50,10 +54,10 @@ The server config controls balance, and the in-game commands below update the sa
 | Skybound Architect scale | 1.0 |
 | Base radius | 24 blocks |
 | Maximum Stigma energy | 100 |
-| Active drain | 5 energy/second |
+| Active drain | 0.25 energy/second |
 | Inactive recharge | 2.5 energy/second |
 
-At default settings this permits up to 20 seconds of continuous use and a 40-second recharge at 20 ticks per second. Inactive energy regenerates while the owner is online, not while offline.
+At default settings this permits up to 400 seconds (6 minutes 40 seconds) of continuous use without construction and a 40-second recharge at 20 ticks per second. Inactive energy regenerates while the owner is online, not while offline.
 
 ### Commands
 
@@ -89,4 +93,4 @@ On Windows use `gradlew.bat build`. The source includes a dependency-free balanc
 
 ## Verification status
 
-The dependency-free balance, test-session, geometry and inventory selection rules passed 61 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.
+The dependency-free balance, test-session, geometry and inventory selection rules passed 64 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.

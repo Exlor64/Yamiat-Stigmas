@@ -2,6 +2,8 @@ package dev.yamiat.stigmas;
 
 /** Side-effect-free balance rules shared by administration and runtime validation. */
 public final class StigmaRules {
+    public static final double SKYBOUND_DEFAULT_DRAIN = 0.25;
+
     private StigmaRules() {}
 
     public static double effectiveMultiplier(double global, double stigma) {

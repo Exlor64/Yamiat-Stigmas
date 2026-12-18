@@ -27,7 +27,7 @@ public final class StigmaConfig {
         STIGMAS.put(StigmaType.SKYBOUND_ARCHITECT, new Settings(
             builder.comment("Individual power scale.").defineInRange("scale", 1.0, 0.1, 10.0),
             builder.comment("Maximum Stigma energy.").defineInRange("energyCapacity", 100.0, 1.0, 100000.0),
-            builder.comment("Energy drained per second while active.").defineInRange("drainPerSecond", 5.0, 0.0, 100000.0),
+            builder.comment("Energy drained per second while active.").defineInRange("drainPerSecond", StigmaRules.SKYBOUND_DEFAULT_DRAIN, 0.0, 100000.0),
             builder.comment("Energy restored per second while inactive.").defineInRange("regenPerSecond", 2.5, 0.0, 100000.0)
         ));
         SKYBOUND_RADIUS = builder.comment("Base spherical movement radius in blocks, before scale multipliers.")

@@ -42,6 +42,11 @@ public final class StigmaRulesTest {
         check(tests.get(other) != null);
         tests.clearAll();
         check(tests.get(other) == null);
+        near(StigmaRules.SKYBOUND_DEFAULT_DRAIN, 0.25);
+        double flight = 100;
+        for (int i = 0; i < 7999; i++) flight = StigmaRules.tickEnergy(flight, 100, true, StigmaRules.SKYBOUND_DEFAULT_DRAIN, 2.5);
+        near(flight, 0.0125);
+        near(StigmaRules.tickEnergy(flight, 100, true, StigmaRules.SKYBOUND_DEFAULT_DRAIN, 2.5), 0);
         architectChecks();
         System.out.println("Passed " + assertions + " Stigma rules checks.");
     }
