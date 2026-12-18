@@ -50,7 +50,43 @@ public final class StigmaRulesTest {
         architectChecks();
         wispVisualChecks();
         surfaceChecks();
+        cooldownChecks();
         System.out.println("Passed " + assertions + " Stigma rules checks.");
+    }
+    private static void cooldownChecks() {
+        near(StigmaRules.SKYBOUND_DEFAULT_COOLDOWN_SECONDS, 5);
+        check(StigmaRules.cooldownTicks(StigmaRules.SKYBOUND_DEFAULT_COOLDOWN_SECONDS) == 100);
+        check(StigmaRules.cooldownTicks(0) == 0);
+        check(StigmaRules.cooldownTicks(.01) == 1);
+        check(StigmaRules.cooldownTicks(5.01) == 101);
+        check(StigmaRules.cooldownTicks(-5) == 0);
+        check(StigmaRules.cooldownTicks(Double.NaN) == 0);
+        check(StigmaRules.cooldownTicks(10000) == 6000);
+        check(StigmaRules.disruptsWisp(1, 0));
+        check(StigmaRules.disruptsWisp(0, 2));
+        check(!StigmaRules.disruptsWisp(0, 0));
+        var cooldowns = new StigmaCooldowns();
+        var player = java.util.UUID.randomUUID();
+        var other = java.util.UUID.randomUUID();
+        var type = StigmaType.SKYBOUND_ARCHITECT;
+        check(cooldowns.remaining(player, type, 1000) == 0);
+        cooldowns.start(player, type, 1000, 5);
+        check(cooldowns.remaining(player, type, 1000) == 100);
+        check(cooldowns.remaining(player, type, 1001) == 99);
+        check(cooldowns.remaining(player, type, 1099) == 1);
+        check(cooldowns.remaining(other, type, 1001) == 0);
+        // Rechecking doesn't extend the deadline; immediate reactivation is allowed at tick 100.
+        check(cooldowns.remaining(player, type, 1100) == 0);
+        cooldowns.start(player, type, 1200, 0);
+        check(cooldowns.remaining(player, type, 1200) == 0);
+        cooldowns.start(player, type, 1300, 5);
+        cooldowns.start(player, type, 1305, 1);
+        check(cooldowns.remaining(player, type, 1305) == 95);
+        cooldowns.prune(1400);
+        check(cooldowns.remaining(player, type, 1400) == 0);
+        cooldowns.start(other, type, 1500, 5);
+        cooldowns.clear();
+        check(cooldowns.remaining(other, type, 1500) == 0);
     }
     private static void surfaceChecks() {
         var floor = new ArchitectSurfaceStroke.FaceCell(new ArchitectStroke.Cell(0, 1, 0), 1, 1);

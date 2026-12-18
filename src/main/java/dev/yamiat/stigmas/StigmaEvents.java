@@ -4,12 +4,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 public final class StigmaEvents {
     private StigmaEvents() {}
@@ -17,6 +20,15 @@ public final class StigmaEvents {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) { StigmaCommands.register(event.getDispatcher()); }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) StigmaController.tick(player);
+    }
+    @SubscribeEvent public static void serverTick(ServerTickEvent.Post event) {
+        long now = event.getServer().overworld().getGameTime();
+        if (now % 20 == 0) StigmaController.pruneCooldowns(now);
+    }
+    @SubscribeEvent public static void damage(LivingDamageEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            StigmaController.damaged(player, event.getNewDamage(), event.getReduction(DamageContainer.Reduction.ABSORPTION));
+        }
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) StigmaController.login(player);

@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.150'
 }
-version = '0.2.2'
+version = '0.2.3'
 group = 'dev.yamiat.stigmas'
 base { archivesName = 'yamiat-stigmas' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)

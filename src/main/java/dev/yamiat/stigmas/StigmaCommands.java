@@ -46,7 +46,8 @@ public final class StigmaCommands {
                 .executes(ctx -> configStatus(ctx.getSource(), type))
                 .then(setting("capacity", settings.capacity(), 1, 100000))
                 .then(setting("drain", settings.drain(), 0, 100000))
-                .then(setting("regen", settings.regen(), 0, 100000));
+                .then(setting("regen", settings.regen(), 0, 100000))
+                .then(setting("cooldown", settings.cooldown(), 0, StigmaRules.MAX_COOLDOWN_SECONDS));
             if (type == StigmaType.SKYBOUND_ARCHITECT) cfg
                 .then(setting("radius", StigmaConfig.SKYBOUND_RADIUS, 1, 128))
                 .then(setting("build_reach", StigmaConfig.BUILD_REACH, 1, 128))
@@ -95,15 +96,18 @@ public final class StigmaCommands {
         StigmaType type = StigmaController.effectiveType(player, data);
         if (type == null) return report(source, player.getGameProfile().getName() + " has no Stigma.");
         StigmaConfig.Settings cfg = StigmaConfig.settings(type);
+        long remaining = StigmaController.cooldownRemaining(player, type);
+        String state = StigmaController.active(player) ? "active" : remaining > 0
+            ? String.format(Locale.ROOT, "cooldown %.1fs", remaining / 20.0) : "inactive";
         return report(source, String.format(Locale.ROOT, "%s: %s | %s | energy %.1f/%.1f | scale %.2fx",
-            player.getGameProfile().getName(), (StigmaController.testing(player) ? "[Test] " : "") + type.displayName, StigmaController.active(player) ? "active" : "inactive",
+            player.getGameProfile().getName(), (StigmaController.testing(player) ? "[Test] " : "") + type.displayName, state,
             StigmaController.energy(player, data, type), cfg.capacity().get(), cfg.multiplier()));
     }
 
     private static int configStatus(CommandSourceStack source, StigmaType type) {
         StigmaConfig.Settings cfg = StigmaConfig.settings(type);
-        String text = String.format(Locale.ROOT, "%s: scale %.2fx (effective %.2fx), capacity %.1f, drain %.2f/s, regen %.2f/s",
-            type.displayName, cfg.scale().get(), cfg.multiplier(), cfg.capacity().get(), cfg.drain().get(), cfg.regen().get());
+        String text = String.format(Locale.ROOT, "%s: scale %.2fx (effective %.2fx), capacity %.1f, drain %.2f/s, regen %.2f/s, cooldown %.2fs",
+            type.displayName, cfg.scale().get(), cfg.multiplier(), cfg.capacity().get(), cfg.drain().get(), cfg.regen().get(), cfg.cooldown().get());
         if (type == StigmaType.SKYBOUND_ARCHITECT) text += String.format(Locale.ROOT,
             ", radius %.2f blocks (effective %.2f), build reach %.2f, cost %.2f/block, maximum %d layers/%d blocks",
             StigmaConfig.SKYBOUND_RADIUS.get(), StigmaConfig.skyboundRadius(), StigmaConfig.buildReach(), StigmaConfig.BUILD_COST.get(),

@@ -15,7 +15,7 @@ public final class StigmaConfig {
     public static final Map<StigmaType, Settings> STIGMAS = new EnumMap<>(StigmaType.class);
 
     public record Settings(ModConfigSpec.DoubleValue scale, ModConfigSpec.DoubleValue capacity,
-                           ModConfigSpec.DoubleValue drain, ModConfigSpec.DoubleValue regen) {
+                           ModConfigSpec.DoubleValue drain, ModConfigSpec.DoubleValue regen, ModConfigSpec.DoubleValue cooldown) {
         public double multiplier() { return StigmaRules.effectiveMultiplier(GLOBAL_SCALE.get(), scale.get()); }
     }
 
@@ -28,7 +28,9 @@ public final class StigmaConfig {
             builder.comment("Individual power scale.").defineInRange("scale", 1.0, 0.1, 10.0),
             builder.comment("Maximum Stigma energy.").defineInRange("energyCapacity", 100.0, 1.0, 100000.0),
             builder.comment("Energy drained per second while active.").defineInRange("drainPerSecond", StigmaRules.SKYBOUND_DEFAULT_DRAIN, 0.0, 100000.0),
-            builder.comment("Energy restored per second while inactive.").defineInRange("regenPerSecond", 2.5, 0.0, 100000.0)
+            builder.comment("Energy restored per second while inactive.").defineInRange("regenPerSecond", 2.5, 0.0, 100000.0),
+            builder.comment("Seconds before reactivation after any end of the active form (including damage).")
+                .defineInRange("reactivationCooldownSeconds", StigmaRules.SKYBOUND_DEFAULT_COOLDOWN_SECONDS, 0.0, StigmaRules.MAX_COOLDOWN_SECONDS)
         ));
         SKYBOUND_RADIUS = builder.comment("Base spherical movement radius in blocks, before scale multipliers.")
             .defineInRange("radius", 24.0, 1.0, 128.0);

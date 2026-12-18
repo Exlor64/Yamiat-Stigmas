@@ -4,6 +4,10 @@ Individual supernatural abilities for specific Minecraft players.
 
 **Minecraft 1.21.1 · NeoForge · Java 21 · Author: Ex · MIT**
 
+## 0.2.3 — Wisp disruption and reactivation cooldown
+
+Skybound Architect automatically returns to normal form after any accepted health or absorption damage (including environmental damage). The hit is not prevented, and a pending building stroke is discarded. Every end of the form, including manually toggling off, energy exhaustion, or damage, starts a server-side five-second reactivation cooldown (100 game ticks at 20 TPS). Energy recovers normally during cooldown, but activating again is blocked until it expires. Damage while inactive does not extend the cooldown, and rapid reconnects cannot bypass it within the same running server. The action bar and status command show time remaining. Change its duration with `/stigma config skybound_architect cooldown 5` (0–300 seconds); the setting takes effect on the next deactivation.
+
 ## 0.2.2 — Physical wisp visuals and surface-following drawing
 
 The wisp now has a small, solid, animated white-gold flame body with a faceted luminous surface and a fading trail of miniature sparks. The model and its sparks are rendered locally for every observer rather than broadcast as vanilla particles. In first person, the camera's own wisp body and all its sparks are hidden, including any trail already in flight; other players still see them. Third person shows the full form. Flight, collision and energy are unchanged.
@@ -61,6 +65,7 @@ The server config controls balance, and the in-game commands below update the sa
 | Base radius | 24 blocks |
 | Maximum Stigma energy | 100 |
 | Active drain | 0.25 energy/second |
+| Reactivation cooldown | 5 seconds |
 | Inactive recharge | 2.5 energy/second |
 
 At default settings this permits up to 400 seconds (6 minutes 40 seconds) of continuous use without construction and a 40-second recharge at 20 ticks per second. Inactive energy regenerates while the owner is online, not while offline.
@@ -81,6 +86,7 @@ At default settings this permits up to 400 seconds (6 minutes 40 seconds) of con
 | /stigma config skybound_architect capacity [value] | Inspect/set energy capacity |
 | /stigma config skybound_architect drain [value] | Inspect/set energy drained per second |
 | /stigma config skybound_architect regen [value] | Inspect/set energy regenerated per second |
+| /stigma config skybound_architect cooldown [seconds] | Inspect/set reactivation delay in seconds |
 | /stigma energy <player> <amount> | Set a player's current energy |
 | /stigma assign skybound_architect <player> | Transfer exclusive Stigma ownership to an online player |
 | /stigma revoke skybound_architect | Revoke the Stigma (disables its default automatic binding) |
@@ -99,4 +105,4 @@ On Windows use `gradlew.bat build`. The source includes a dependency-free balanc
 
 ## Verification status
 
-The dependency-free balance, test-session, geometry and inventory selection rules passed 94 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.
+The dependency-free balance, test-session, geometry and inventory selection rules passed 115 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.

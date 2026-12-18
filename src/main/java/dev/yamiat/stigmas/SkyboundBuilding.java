@@ -116,6 +116,7 @@ final class SkyboundBuilding {
         String shortage = "";
         Vec3 eye = player.getEyePosition();
         for (ArchitectSurfaceStroke.FaceCell cell : plan.placements()) {
+            if (!StigmaController.active(player) || !player.isAlive()) { shortage = " (Stigma interrupted)"; break; }
             BlockPos target = ArchitectGeometry.pos(cell.cell());
             Direction placementFace = ArchitectGeometry.face(cell);
             // Never load chunks, replace existing blocks, place through spawn protection, or exceed reach.
