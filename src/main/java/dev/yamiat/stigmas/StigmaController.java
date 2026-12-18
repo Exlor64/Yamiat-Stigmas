@@ -12,9 +12,48 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class StigmaController {
     private static final Map<UUID, ActiveStigma> ACTIVE = new HashMap<>();
     private static final Map<UUID, Long> LAST_TOGGLE = new HashMap<>();
+    private static final TestStigmaSessions TESTS = new TestStigmaSessions();
     private StigmaController() {}
 
     public static boolean active(ServerPlayer player) { return ACTIVE.containsKey(player.getUUID()); }
+
+    public static boolean testing(ServerPlayer player) { return TESTS.get(player.getUUID()) != null; }
+
+    public static StigmaType effectiveType(ServerPlayer player, StigmaData data) {
+        return TESTS.effectiveType(player.getUUID(), data.ownedBy(player.getUUID()));
+    }
+
+    public static double energy(ServerPlayer player, StigmaData data, StigmaType type) {
+        TestStigmaSessions.Session test = TESTS.get(player.getUUID());
+        return test != null ? test.energy() : data.energy(type);
+    }
+
+    public static void setEnergy(ServerPlayer player, StigmaData data, StigmaType type, double value) {
+        TestStigmaSessions.Session test = TESTS.get(player.getUUID());
+        if (test != null) test.setEnergy(value, StigmaConfig.settings(type).capacity().get());
+        else data.setEnergy(type, value);
+    }
+
+    public static void grantTest(ServerPlayer player, StigmaType type) {
+        stop(player, null);
+        TESTS.grant(player.getUUID(), type, StigmaConfig.settings(type).capacity().get());
+        LAST_TOGGLE.remove(player.getUUID());
+    }
+
+    public static boolean clearTest(ServerPlayer player) {
+        if (!testing(player)) return false;
+        stop(player, null);
+        TESTS.clear(player.getUUID());
+        LAST_TOGGLE.remove(player.getUUID());
+        return true;
+    }
+
+    private static void verifyTestPermission(ServerPlayer player) {
+        if (testing(player) && !player.createCommandSourceStack().hasPermission(2)) {
+            clearTest(player);
+            player.displayClientMessage(Component.literal("Stigma test access removed."), true);
+        }
+    }
 
     public static boolean blocksInteraction(ServerPlayer player) {
         ActiveStigma activation = ACTIVE.get(player.getUUID());
@@ -32,6 +71,7 @@ public final class StigmaController {
     }
 
     public static void toggle(ServerPlayer player) {
+        verifyTestPermission(player);
         if (!player.isAlive()) return;
         long now = player.server.overworld().getGameTime();
         Long last = LAST_TOGGLE.putIfAbsent(player.getUUID(), now);
@@ -42,14 +82,14 @@ public final class StigmaController {
             return;
         }
         StigmaData data = StigmaData.get(player.server);
-        StigmaType type = data.ownedBy(player.getUUID());
+        StigmaType type = effectiveType(player, data);
         if (type == null) {
             player.displayClientMessage(Component.literal("You do not possess a Stigma."), true);
             return;
         }
         StigmaConfig.Settings settings = StigmaConfig.settings(type);
-        data.setEnergy(type, data.energy(type));
-        if (data.energy(type) <= 0 || data.energy(type) < settings.drain().get() / 20.0) {
+        setEnergy(player, data, type, energy(player, data, type));
+        if (energy(player, data, type) <= 0 || energy(player, data, type) < settings.drain().get() / 20.0) {
             player.displayClientMessage(Component.literal("Not enough Stigma energy."), true);
             return;
         }
@@ -65,8 +105,9 @@ public final class StigmaController {
     }
 
     public static void tick(ServerPlayer player) {
+        verifyTestPermission(player);
         StigmaData data = StigmaData.get(player.server);
-        StigmaType type = data.ownedBy(player.getUUID());
+        StigmaType type = effectiveType(player, data);
         ActiveStigma activation = ACTIVE.get(player.getUUID());
         if (activation != null && (activation.type() != type || !player.isAlive())) {
             stop(player, null);
@@ -74,25 +115,25 @@ public final class StigmaController {
         }
         if (type == null || !player.isAlive()) return;
         StigmaConfig.Settings cfg = StigmaConfig.settings(type);
-        double energy = StigmaRules.clampEnergy(data.energy(type), cfg.capacity().get());
+        double energy = StigmaRules.clampEnergy(energy(player, data, type), cfg.capacity().get());
         if (activation != null) {
             if (energy <= 0 || energy < cfg.drain().get() / 20.0) {
-                data.setEnergy(type, energy);
+                setEnergy(player, data, type, energy);
                 stop(player, "Stigma energy depleted.");
             } else if (!activation.tick(player)) {
                 stop(player, "Stigma ended.");
             } else {
                 energy = StigmaRules.tickEnergy(energy, cfg.capacity().get(), true, cfg.drain().get(), cfg.regen().get());
-                data.setEnergy(type, energy);
+                setEnergy(player, data, type, energy);
                 if (energy <= 0) stop(player, "Stigma energy depleted.");
             }
         } else {
-            data.setEnergy(type, StigmaRules.tickEnergy(energy, cfg.capacity().get(), false, cfg.drain().get(), cfg.regen().get()));
+            setEnergy(player, data, type, StigmaRules.tickEnergy(energy, cfg.capacity().get(), false, cfg.drain().get(), cfg.regen().get()));
         }
 
-        if (player.tickCount % 10 == 0 && (active(player) || data.energy(type) < cfg.capacity().get())) {
+        if (player.tickCount % 10 == 0 && (active(player) || energy(player, data, type) < cfg.capacity().get())) {
             player.displayClientMessage(Component.literal(String.format(Locale.ROOT, "%s %s | Stigma energy %.1f / %.1f",
-                type.displayName, active(player) ? "[Active]" : "[Inactive]", data.energy(type), cfg.capacity().get())), true);
+                (testing(player) ? "[Test] " : "") + type.displayName, active(player) ? "[Active]" : "[Inactive]", energy(player, data, type), cfg.capacity().get())), true);
         }
     }
 
@@ -108,11 +149,13 @@ public final class StigmaController {
 
     public static void logout(ServerPlayer player) {
         stop(player, null);
+        TESTS.clear(player.getUUID());
         LAST_TOGGLE.remove(player.getUUID());
     }
 
     public static void clear() {
         ACTIVE.clear();
         LAST_TOGGLE.clear();
+        TESTS.clearAll();
     }
 }

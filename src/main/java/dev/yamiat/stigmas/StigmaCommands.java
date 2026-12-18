@@ -34,7 +34,11 @@ public final class StigmaCommands {
         LiteralArgumentBuilder<CommandSourceStack> revoke = Commands.literal("revoke").requires(src -> src.hasPermission(2));
         LiteralArgumentBuilder<CommandSourceStack> owner = Commands.literal("owner").requires(src -> src.hasPermission(2));
 
+        LiteralArgumentBuilder<CommandSourceStack> test = Commands.literal("test").requires(src -> src.hasPermission(2))
+            .then(Commands.literal("clear").executes(ctx -> clearTest(ctx.getSource(), ctx.getSource().getPlayerOrException())));
+
         for (StigmaType type : StigmaType.values()) {
+            test.then(Commands.literal(type.id).executes(ctx -> test(ctx.getSource(), ctx.getSource().getPlayerOrException(), type)));
             StigmaConfig.Settings settings = StigmaConfig.settings(type);
             scale.then(setting(type.id, settings.scale(), 0.1, 10));
             LiteralArgumentBuilder<CommandSourceStack> cfg = Commands.literal(type.id)
@@ -49,7 +53,7 @@ public final class StigmaCommands {
             revoke.then(Commands.literal(type.id).executes(ctx -> revoke(ctx.getSource(), type)));
             owner.then(Commands.literal(type.id).executes(ctx -> owner(ctx.getSource(), type)));
         }
-        dispatcher.register(root.then(scale).then(config).then(assign).then(revoke).then(owner));
+        dispatcher.register(root.then(scale).then(config).then(assign).then(revoke).then(owner).then(test));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> setting(String name, ModConfigSpec.DoubleValue value, double min, double max) {
@@ -71,12 +75,12 @@ public final class StigmaCommands {
 
     private static int status(CommandSourceStack source, ServerPlayer player) {
         StigmaData data = StigmaData.get(source.getServer());
-        StigmaType type = data.ownedBy(player.getUUID());
+        StigmaType type = StigmaController.effectiveType(player, data);
         if (type == null) return report(source, player.getGameProfile().getName() + " has no Stigma.");
         StigmaConfig.Settings cfg = StigmaConfig.settings(type);
         return report(source, String.format(Locale.ROOT, "%s: %s | %s | energy %.1f/%.1f | scale %.2fx",
-            player.getGameProfile().getName(), type.displayName, StigmaController.active(player) ? "active" : "inactive",
-            data.energy(type), cfg.capacity().get(), cfg.multiplier()));
+            player.getGameProfile().getName(), (StigmaController.testing(player) ? "[Test] " : "") + type.displayName, StigmaController.active(player) ? "active" : "inactive",
+            StigmaController.energy(player, data, type), cfg.capacity().get(), cfg.multiplier()));
     }
 
     private static int configStatus(CommandSourceStack source, StigmaType type) {
@@ -89,11 +93,23 @@ public final class StigmaCommands {
 
     private static int energy(CommandSourceStack source, ServerPlayer player, double amount) {
         StigmaData data = StigmaData.get(source.getServer());
-        StigmaType type = data.ownedBy(player.getUUID());
+        StigmaType type = StigmaController.effectiveType(player, data);
         if (type == null) { source.sendFailure(Component.literal("Player has no Stigma.")); return 0; }
-        data.setEnergy(type, amount);
-        if (data.energy(type) <= 0) StigmaController.stop(player, "Stigma energy depleted.");
-        return report(source, "Stigma energy set to " + data.energy(type) + ".");
+        StigmaController.setEnergy(player, data, type, amount);
+        double energy = StigmaController.energy(player, data, type);
+        if (energy <= 0) StigmaController.stop(player, "Stigma energy depleted.");
+        return report(source, (StigmaController.testing(player) ? "Test Stigma" : "Stigma") + " energy set to " + energy + ".");
+    }
+
+    private static int test(CommandSourceStack source, ServerPlayer player, StigmaType type) {
+        StigmaController.grantTest(player, type);
+        return report(source, "Testing " + type.displayName + " with full test energy. Toggle it normally; /stigma test clear ends the test.");
+    }
+
+    private static int clearTest(CommandSourceStack source, ServerPlayer player) {
+        return report(source, StigmaController.clearTest(player)
+            ? "Test Stigma removed. Normal ownership restored."
+            : "You are not testing a Stigma.");
     }
 
     private static int assign(CommandSourceStack source, StigmaType type, ServerPlayer player) {
@@ -123,6 +139,6 @@ public final class StigmaCommands {
     private static void stopPreviousOwner(CommandSourceStack source, UUID id) {
         if (id == null) return;
         ServerPlayer player = source.getServer().getPlayerList().getPlayer(id);
-        if (player != null) StigmaController.stop(player, "Your Stigma was revoked.");
+        if (player != null && !StigmaController.testing(player)) StigmaController.stop(player, "Your Stigma was revoked.");
     }
 }

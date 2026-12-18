@@ -4,6 +4,10 @@ Individual supernatural abilities for specific Minecraft players.
 
 **Minecraft 1.21.1 · NeoForge · Java 21 · Author: Ex · MIT**
 
+## 0.1.1 — Operator testing
+
+Use `/stigma test skybound_architect` to temporarily test a Stigma without transferring ownership. Test grants start with full independent energy, use the normal activation controls, and support `/stigma status` and `/stigma energy <player> <amount>`. Use `/stigma test clear` to deactivate and restore normal ownership. Test grants are self-only, require operator permission level 2, and are cleared on logout, loss of operator permissions, or server shutdown. Your genuine Stigma’s stored energy does not change during testing. All registered Stigmas will be listed under the test command.
+
 ## 0.1.0 — Skybound Architect
 
 The initial Stigma belongs exclusively to the authenticated UUID of `1carus___`. The server records the binding persistently when that player joins. Subsequent username changes do not alter ownership. An offline-mode or UUID-changing authentication proxy may require an administrator to assign the actual server-side UUID using the command below.
@@ -33,6 +37,8 @@ At default settings this permits up to 20 seconds of continuous use and a 40-sec
 
 | Command | Purpose |
 |---|---|
+| /stigma test skybound_architect | Temporarily give yourself a test-only Stigma |
+| /stigma test clear | Remove your test grant and resume genuine ownership |
 | /stigma status | Inspect your Stigma |
 | /stigma inspect <player> | Inspect another player |
 | /stigma owner skybound_architect | Show bound owner UUID |
@@ -61,4 +67,4 @@ On Windows use `gradlew.bat build`. The source includes a dependency-free balanc
 
 ## Verification status
 
-The dependency-free balance rules passed 12 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.
+The dependency-free balance and test-session rules passed 26 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.
