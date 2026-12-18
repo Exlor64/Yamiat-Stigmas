@@ -1,7 +1,5 @@
 package dev.yamiat.stigmas;
 
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.GameType;
@@ -9,11 +7,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /** A collision-respecting wisp, tethered to a fixed activation center in three dimensions. */
 public final class SkyboundArchitect implements ActiveStigma {
-    private static final DustParticleOptions LIGHT = new DustParticleOptions(new Vector3f(1.0f, 0.95f, 0.70f), 1.35f);
     final SkyboundBuilding building = new SkyboundBuilding();
     private final ResourceKey<Level> dimension;
     private final Vec3 anchor;
@@ -77,11 +73,6 @@ public final class SkyboundArchitect implements ActiveStigma {
             lastValid = goal;
         } else if (player.level().noCollision(player, player.getBoundingBox())) {
             lastValid = player.position();
-        }
-        if (player.tickCount % 2 == 0) {
-            double y = player.getY() + 0.95;
-            player.serverLevel().sendParticles(LIGHT, player.getX(), y, player.getZ(), 5, 0.10, 0.10, 0.10, 0);
-            player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), y, player.getZ(), 2, 0.06, 0.06, 0.06, 0.025);
         }
         return true;
     }

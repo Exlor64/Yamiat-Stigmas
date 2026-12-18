@@ -3,6 +3,8 @@ package dev.yamiat.stigmas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 
 final class ArchitectGeometry {
     private ArchitectGeometry() {}
@@ -14,6 +16,25 @@ final class ArchitectGeometry {
     static BlockPos pos(ArchitectStroke.Cell c) { return new BlockPos(c.x(), c.y(), c.z()); }
     static BlockPos extrude(ArchitectStroke.Cell c, Direction face, int layer) {
         return pos(c.extrude(axis(face), sign(face), layer));
+    }
+    static ArchitectSurfaceStroke.FaceCell surface(BlockPos p, Direction face) {
+        return new ArchitectSurfaceStroke.FaceCell(cell(p), axis(face), sign(face));
+    }
+    static ArchitectSurfaceStroke.FaceCell surface(BlockHitResult hit) {
+        return surface(hit.getBlockPos().relative(hit.getDirection()), hit.getDirection());
+    }
+    static Direction face(ArchitectSurfaceStroke.FaceCell cell) {
+        return Direction.fromAxisAndDirection(switch (cell.axis()) {
+            case 0 -> Direction.Axis.X;
+            case 1 -> Direction.Axis.Y;
+            default -> Direction.Axis.Z;
+        }, cell.sign() > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE);
+    }
+    static boolean surfaceAllowed(Level level, Vec3 eye, ArchitectSurfaceStroke.FaceCell sample, double reach) {
+        BlockPos target = pos(sample.cell()), support = pos(sample.support());
+        return within(eye, target, reach) && level.hasChunkAt(target) && level.hasChunkAt(support)
+            && !level.isOutsideBuildHeight(target) && level.getWorldBorder().isWithinBounds(target)
+            && !level.getBlockState(support).isAir();
     }
     static boolean within(Vec3 eye, BlockPos pos, double range) {
         return eye.distanceToSqr(Vec3.atCenterOf(pos)) <= range * range + 1.0e-6;

@@ -47,10 +47,10 @@ public final class StigmaNetwork {
             BuildReady::new);
         @Override public Type<BuildReady> type() { return TYPE; }
     }
-    public record BuildPoint(int token, BlockPos point) implements CustomPacketPayload {
+    public record BuildPoint(int token, BlockPos point, int face) implements CustomPacketPayload {
         public static final Type<BuildPoint> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(YamiatStigmas.ID, "build_point"));
         public static final StreamCodec<RegistryFriendlyByteBuf, BuildPoint> CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, BuildPoint::token, BlockPos.STREAM_CODEC, BuildPoint::point, BuildPoint::new);
+            ByteBufCodecs.VAR_INT, BuildPoint::token, BlockPos.STREAM_CODEC, BuildPoint::point, ByteBufCodecs.VAR_INT, BuildPoint::face, BuildPoint::new);
         @Override public Type<BuildPoint> type() { return TYPE; }
     }
     public record BuildFinish(int token, int depth, int mode) implements CustomPacketPayload {
@@ -73,7 +73,7 @@ public final class StigmaNetwork {
     public static void clearClientState() { CLIENT_WISPS.clear(); clientReady = null; }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("3");
         registrar.playToServer(Toggle.TYPE, Toggle.CODEC, (message, context) -> {
             if (context.player() instanceof ServerPlayer player) StigmaController.toggle(player);
         });
@@ -81,7 +81,7 @@ public final class StigmaNetwork {
             if (context.player() instanceof ServerPlayer player) StigmaController.beginBuild(player, message.token());
         });
         registrar.playToServer(BuildPoint.TYPE, BuildPoint.CODEC, (message, context) -> {
-            if (context.player() instanceof ServerPlayer player) StigmaController.buildPoint(player, message.token(), message.point());
+            if (context.player() instanceof ServerPlayer player) StigmaController.buildPoint(player, message.token(), message.point(), message.face());
         });
         registrar.playToServer(BuildFinish.TYPE, BuildFinish.CODEC, (message, context) -> {
             if (context.player() instanceof ServerPlayer player) StigmaController.finishBuild(player, message.token(), message.depth(), message.mode());

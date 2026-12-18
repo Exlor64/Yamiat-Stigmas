@@ -69,9 +69,9 @@ public final class StigmaController {
         if (building != null) building.begin(player, token);
         else PacketDistributor.sendToPlayer(player, new StigmaNetwork.BuildReady(token, BlockPos.ZERO, 0, 0, 0, 0));
     }
-    public static void buildPoint(ServerPlayer player, int token, BlockPos target) {
+    public static void buildPoint(ServerPlayer player, int token, BlockPos target, int face) {
         SkyboundBuilding building = building(player);
-        if (building != null) building.point(player, token, target);
+        if (building != null) building.point(player, token, target, face);
     }
     public static void finishBuild(ServerPlayer player, int token, int depth, int mode) {
         SkyboundBuilding building = building(player);

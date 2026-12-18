@@ -31,7 +31,7 @@ final class SkyboundBuilding {
     private PlayerInteractEvent.RightClickBlock permittedClick;
 
     private record Session(int token, BlockPos start, Direction face, ItemStack template,
-                           double reach, int maxDepth, int maxBlocks, ArchitectStroke stroke) {}
+                           double reach, int maxDepth, int maxBlocks, ArchitectStroke stroke, ArchitectSurfaceStroke surface) {}
 
     void begin(ServerPlayer player, int token) {
         long now = player.serverLevel().getGameTime();
@@ -58,7 +58,8 @@ final class SkyboundBuilding {
         }
         int depth = StigmaConfig.BUILD_MAX_DEPTH.get(), cap = StigmaConfig.BUILD_MAX_BLOCKS.get();
         session = new Session(token, start, block.getDirection(), player.getMainHandItem().copyWithCount(1),
-            reach, depth, cap, new ArchitectStroke(ArchitectGeometry.cell(start), ArchitectGeometry.axis(block.getDirection()), cap));
+            reach, depth, cap, new ArchitectStroke(ArchitectGeometry.cell(start), ArchitectGeometry.axis(block.getDirection()), cap),
+            new ArchitectSurfaceStroke(ArchitectGeometry.surface(start, block.getDirection()), cap));
         PacketDistributor.sendToPlayer(player, new StigmaNetwork.BuildReady(token, start, block.getDirection().get3DDataValue(), reach, depth, cap));
     }
 
@@ -67,7 +68,7 @@ final class SkyboundBuilding {
         player.displayClientMessage(Component.literal(message), true);
     }
 
-    void point(ServerPlayer player, int token, BlockPos target) {
+    void point(ServerPlayer player, int token, BlockPos target, int face) {
         Session s = session;
         if (s == null || s.token() != token) return;
         long now = player.serverLevel().getGameTime();
@@ -76,7 +77,12 @@ final class SkyboundBuilding {
         double reach = Math.min(s.reach(), StigmaConfig.buildReach());
         Vec3 eye = player.getEyePosition();
         if (!ArchitectGeometry.within(eye, target, reach)) return;
-        s.stroke().append(ArchitectGeometry.cell(target), c -> ArchitectGeometry.within(eye, ArchitectGeometry.pos(c), reach));
+        if (face == -1) {
+            s.stroke().append(ArchitectGeometry.cell(target), c -> ArchitectGeometry.within(eye, ArchitectGeometry.pos(c), reach));
+        } else if (face >= 0 && face < 6) {
+            var sample = ArchitectGeometry.surface(target, Direction.from3DDataValue(face));
+            s.surface().append(sample, c -> ArchitectGeometry.surfaceAllowed(player.serverLevel(), eye, c, reach));
+        }
     }
 
     void cancel(int token) {
@@ -95,8 +101,10 @@ final class SkyboundBuilding {
         int depthCap = Math.min(s.maxDepth(), StigmaConfig.BUILD_MAX_DEPTH.get());
         int countCap = Math.min(s.maxBlocks(), StigmaConfig.BUILD_MAX_BLOCKS.get());
         ArchitectShapes.Mode mode = ArchitectShapes.Mode.byId(modeId);
-        ArchitectShapes.Plan plan = ArchitectShapes.plan(s.stroke(), ArchitectGeometry.cell(s.start()), ArchitectGeometry.axis(s.face()),
-            ArchitectGeometry.sign(s.face()), layers, depthCap, countCap, mode);
+        ArchitectSurfaceStroke.Plan plan = mode == ArchitectShapes.Mode.FREEHAND
+            ? s.surface().plan(layers, depthCap, countCap)
+            : ArchitectSurfaceStroke.Plan.planar(ArchitectShapes.plan(s.stroke(), ArchitectGeometry.cell(s.start()), ArchitectGeometry.axis(s.face()),
+                ArchitectGeometry.sign(s.face()), layers, depthCap, countCap, mode), ArchitectGeometry.axis(s.face()), ArchitectGeometry.sign(s.face()));
         if (!plan.valid()) {
             player.displayClientMessage(Component.literal("Drawing exceeds the build limits. Reduce its size or depth."), true);
             return;
@@ -107,8 +115,9 @@ final class SkyboundBuilding {
         int placed = 0;
         String shortage = "";
         Vec3 eye = player.getEyePosition();
-        for (ArchitectStroke.Cell cell : plan.cells()) {
-            BlockPos target = ArchitectGeometry.pos(cell);
+        for (ArchitectSurfaceStroke.FaceCell cell : plan.placements()) {
+            BlockPos target = ArchitectGeometry.pos(cell.cell());
+            Direction placementFace = ArchitectGeometry.face(cell);
             // Never load chunks, replace existing blocks, place through spawn protection, or exceed reach.
             ServerLevel level = player.serverLevel();
             if (!ArchitectGeometry.within(eye, target, reach) || !level.hasChunkAt(target) || level.isOutsideBuildHeight(target)
@@ -117,15 +126,15 @@ final class SkyboundBuilding {
             if (energy <= 0 || energy + 1e-8 < cost) { shortage = " (energy depleted)"; break; }
             ItemStack material = findMaterial(player, s.template());
             if (material.isEmpty()) { shortage = " (out of blocks)"; break; }
-            if (!player.mayUseItemAt(target, s.face(), material)) continue;
-            if (place(player, target, s.face(), material)) {
+            if (!player.mayUseItemAt(target, placementFace, material)) continue;
+            if (place(player, target, placementFace, material)) {
                 StigmaController.setEnergy(player, data, type, Math.max(0, energy - cost));
                 placed++;
             }
         }
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
-        player.displayClientMessage(Component.literal("Skybound Architect: placed " + placed + " / " + plan.cells().size() + " blocks" + shortage + "."), true);
+        player.displayClientMessage(Component.literal("Skybound Architect: placed " + placed + " / " + plan.placements().size() + " blocks" + shortage + "."), true);
         if (StigmaController.energy(player, data, type) <= 1e-8) StigmaController.stop(player, "Stigma energy depleted.");
     }
 

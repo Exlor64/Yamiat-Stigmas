@@ -48,7 +48,55 @@ public final class StigmaRulesTest {
         near(flight, 0.0125);
         near(StigmaRules.tickEnergy(flight, 100, true, StigmaRules.SKYBOUND_DEFAULT_DRAIN, 2.5), 0);
         architectChecks();
+        wispVisualChecks();
+        surfaceChecks();
         System.out.println("Passed " + assertions + " Stigma rules checks.");
+    }
+    private static void surfaceChecks() {
+        var floor = new ArchitectSurfaceStroke.FaceCell(new ArchitectStroke.Cell(0, 1, 0), 1, 1);
+        // Solid floor at y=0 and a wall at x=3; the painted floor/wall shares its corner cell.
+        var wall = new ArchitectSurfaceStroke.FaceCell(new ArchitectStroke.Cell(2, 4, 0), 0, -1);
+        java.util.function.Predicate<ArchitectSurfaceStroke.FaceCell> supported = face ->
+            face.support().y() == 0 || face.support().x() == 3;
+        var surface = new ArchitectSurfaceStroke(floor, 100);
+        check(surface.append(wall, supported));
+        var flat = surface.plan(1, 32, 100);
+        check(flat.valid() && flat.placements().size() == 6);
+        check(flat.placements().contains(floor));
+        check(flat.placements().contains(wall));
+        check(flat.placements().stream().anyMatch(p -> p.cell().equals(new ArchitectStroke.Cell(2, 2, 0))));
+        var extruded = surface.plan(2, 32, 100);
+        check(extruded.valid());
+        check(extruded.placements().stream().anyMatch(p -> p.cell().equals(new ArchitectStroke.Cell(0, 2, 0)) && p.axis() == 1));
+        check(extruded.placements().stream().anyMatch(p -> p.cell().equals(new ArchitectStroke.Cell(1, 4, 0)) && p.axis() == 0 && p.sign() == -1));
+        check(extruded.placements().stream().map(ArchitectSurfaceStroke.FaceCell::cell).distinct().count() == extruded.placements().size());
+        check(extruded.placements().size() == 10);
+        check(!surface.plan(2, 32, 9).valid());
+        check(!surface.plan(33, 32, 100).valid());
+        check(!surface.append(new ArchitectSurfaceStroke.FaceCell(new ArchitectStroke.Cell(7, 8, 0), 1, 1), supported));
+        var limited = new ArchitectSurfaceStroke(floor, 3);
+        check(!limited.append(wall, supported));
+        check(limited.last().equals(floor) && limited.plan(1, 32, 100).placements().size() == 1);
+        var separated = new ArchitectSurfaceStroke(floor, 100);
+        var elevated = new ArchitectSurfaceStroke.FaceCell(new ArchitectStroke.Cell(0, 6, 0), 1, 1);
+        check(separated.append(elevated, p -> true));
+        check(separated.plan(1, 32, 100).placements().size() == 2);
+        var gap = new ArchitectSurfaceStroke(floor, 100);
+        check(gap.append(floor.at(new ArchitectStroke.Cell(4, 1, 0)), p -> p.cell().x() != 2));
+        check(gap.plan(1, 32, 100).placements().size() == 4);
+    }
+    private static void wispVisualChecks() {
+        check(!WispVisualRules.visible(false, false, false));
+        check(!WispVisualRules.visible(true, true, true));
+        check(WispVisualRules.visible(true, true, false));
+        check(WispVisualRules.visible(true, false, true));
+        check(WispVisualRules.visible(true, false, false));
+        near(WispVisualRules.sparkSize(0), 1);
+        near(WispVisualRules.sparkSize(6), .5);
+        near(WispVisualRules.sparkSize(12), 0);
+        near(WispVisualRules.sparkSize(15), 0);
+        check(!WispVisualRules.breaksTrail(1));
+        check(WispVisualRules.breaksTrail(16));
     }
     private static void architectChecks() {
         var start = new ArchitectStroke.Cell(0, 10, 0);

@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -25,7 +27,8 @@ final class SkyboundBuildClient {
     private static boolean requireRelease, releasedWhilePending;
     private static StigmaNetwork.BuildReady ready;
     private static ArchitectStroke stroke;
-    private static ArchitectShapes.Plan plan;
+    private static ArchitectSurfaceStroke surface;
+    private static ArchitectSurfaceStroke.Plan plan;
     private static ItemStack template = ItemStack.EMPTY;
 
     private SkyboundBuildClient() {}
@@ -66,6 +69,7 @@ final class SkyboundBuildClient {
             ready = received;
             depth = Math.min(depth, ready.maxDepth());
             stroke = new ArchitectStroke(ArchitectGeometry.cell(ready.start()), ArchitectGeometry.axis(face()), ready.maxBlocks());
+            surface = new ArchitectSurfaceStroke(ArchitectGeometry.surface(ready.start(), face()), ready.maxBlocks());
             refresh();
         }
         if (ready == null) {
@@ -75,15 +79,27 @@ final class SkyboundBuildClient {
         }
         if (!releasedWhilePending) {
             Vec3 eye = mc.player.getEyePosition();
+            // Track the original plane for geometrical modes and the actual hit faces for
+            // freehand. Both stay current so Ctrl+scroll can switch modes mid-drawing.
             BlockPos target = ArchitectGeometry.project(eye, mc.player.getLookAngle(), ready.start(), face(), ready.reach());
+            boolean changed = false;
             if (target != null && !ArchitectGeometry.cell(target).equals(stroke.last())) {
                 ArchitectStroke.Cell last = stroke.last();
                 stroke.append(ArchitectGeometry.cell(target), c -> ArchitectGeometry.within(eye, ArchitectGeometry.pos(c), ready.reach()));
                 if (!last.equals(stroke.last())) {
-                    PacketDistributor.sendToServer(new StigmaNetwork.BuildPoint(token, target));
-                    refresh();
+                    PacketDistributor.sendToServer(new StigmaNetwork.BuildPoint(token, target, -1));
+                    changed = true;
                 }
             }
+            HitResult hit = mc.player.pick(ready.reach(), 1.0f, false);
+            if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
+                var sample = ArchitectGeometry.surface(block);
+                if (!sample.equals(surface.last()) && surface.append(sample, c -> ArchitectGeometry.surfaceAllowed(mc.level, eye, c, ready.reach()))) {
+                    PacketDistributor.sendToServer(new StigmaNetwork.BuildPoint(token, ArchitectGeometry.pos(sample.cell()), block.getDirection().get3DDataValue()));
+                    changed = true;
+                }
+            }
+            if (changed) refresh();
         }
         if (!mc.options.keyUse.isDown() || releasedWhilePending) {
             if (plan != null && plan.valid()) PacketDistributor.sendToServer(new StigmaNetwork.BuildFinish(token, depth, mode.ordinal()));
@@ -118,8 +134,10 @@ final class SkyboundBuildClient {
     private static Direction face() { return Direction.from3DDataValue(ready.face()); }
 
     private static void refresh() {
-        plan = ArchitectShapes.plan(stroke, ArchitectGeometry.cell(ready.start()), ArchitectGeometry.axis(face()), ArchitectGeometry.sign(face()),
-            depth, ready.maxDepth(), ready.maxBlocks(), mode);
+        plan = mode == ArchitectShapes.Mode.FREEHAND
+            ? surface.plan(depth, ready.maxDepth(), ready.maxBlocks())
+            : ArchitectSurfaceStroke.Plan.planar(ArchitectShapes.plan(stroke, ArchitectGeometry.cell(ready.start()), ArchitectGeometry.axis(face()),
+                ArchitectGeometry.sign(face()), depth, ready.maxDepth(), ready.maxBlocks(), mode), ArchitectGeometry.axis(face()), ArchitectGeometry.sign(face()));
     }
 
     static void render(RenderLevelStageEvent event) {
@@ -132,8 +150,8 @@ final class SkyboundBuildClient {
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
         // Per-block preview shows curved outlines, sloped roofs and empty interiors accurately.
-        for (var cell : plan.cells()) {
-            BlockPos pos = ArchitectGeometry.pos(cell);
+        for (var placement : plan.placements()) {
+            BlockPos pos = ArchitectGeometry.pos(placement.cell());
             boolean allowed = plan.valid() && ArchitectGeometry.within(eye, pos, ready.reach())
                 && mc.level.hasChunkAt(pos) && mc.level.getBlockState(pos).isAir();
             LevelRenderer.renderLineBox(pose, buffer, new AABB(pos).inflate(0.002), 1f, allowed ? 0.84f : 0.18f, allowed ? 0.34f : 0.18f, 0.8f);
@@ -148,7 +166,7 @@ final class SkyboundBuildClient {
         var gui = event.getGuiGraphics();
         int center = gui.guiWidth() / 2, y = gui.guiHeight() - 66;
         String label = "Skybound Architect: " + mode.label;
-        if (token != 0) label += " | Depth " + depth + (ready == null ? " | Selecting face..." : " | " + plan.cells().size() + (plan.valid() ? "" : "+") + " blocks");
+        if (token != 0) label += " | Depth " + depth + (ready == null ? " | Selecting face..." : " | " + plan.placements().size() + (plan.valid() ? "" : "+") + " blocks");
         gui.drawCenteredString(mc.font, label, center, y, plan == null || plan.valid() ? 0xffffd579 : 0xffff5555);
         gui.drawCenteredString(mc.font, token == 0 ? "Hold use to draw | Ctrl + scroll: mode" : "Scroll: depth | Ctrl + scroll: mode | Release: build",
             center, y + 11, 0xffdddddd);
@@ -162,6 +180,7 @@ final class SkyboundBuildClient {
         token = 0;
         ready = null;
         stroke = null;
+        surface = null;
         plan = null;
         template = ItemStack.EMPTY;
         releasedWhilePending = false;

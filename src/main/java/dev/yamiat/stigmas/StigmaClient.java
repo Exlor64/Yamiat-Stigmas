@@ -35,6 +35,7 @@ public final class StigmaClient {
         @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
             SkyboundBuildClient.tick(mc);
+            WispVisuals.tick(mc);
             while (TOGGLE.consumeClick()) {
                 if (mc.player != null && mc.screen == null) PacketDistributor.sendToServer(new StigmaNetwork.Toggle());
             }
@@ -55,8 +56,8 @@ public final class StigmaClient {
             }
         }
         @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent event) { SkyboundBuildClient.scroll(event); }
-        @SubscribeEvent public static void renderWorld(RenderLevelStageEvent event) { SkyboundBuildClient.render(event); }
+        @SubscribeEvent public static void renderWorld(RenderLevelStageEvent event) { WispVisuals.render(event); SkyboundBuildClient.render(event); }
         @SubscribeEvent public static void hud(RenderGuiEvent.Post event) { SkyboundBuildClient.hud(event); }
-        @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { SkyboundBuildClient.logout(); StigmaNetwork.clearClientState(); }
+        @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { SkyboundBuildClient.logout(); WispVisuals.clear(); StigmaNetwork.clearClientState(); }
     }
 }

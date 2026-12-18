@@ -4,15 +4,21 @@ Individual supernatural abilities for specific Minecraft players.
 
 **Minecraft 1.21.1 · NeoForge · Java 21 · Author: Ex · MIT**
 
+## 0.2.2 — Physical wisp visuals and surface-following drawing
+
+The wisp now has a small, solid, animated white-gold flame body with a faceted luminous surface and a fading trail of miniature sparks. The model and its sparks are rendered locally for every observer rather than broadcast as vanilla particles. In first person, the camera's own wisp body and all its sparks are hidden, including any trail already in flight; other players still see them. Third person shows the full form. Flight, collision and energy are unchanged.
+
+Freehand now follows the actual block faces under the crosshair, including floor-to-wall and wall-to-ceiling transitions. Scroll extrudes every painted section along its own outward normal. Overlapping corner cells are deduplicated, and interpolated freehand cells need a real supporting block. A ray that misses terrain adds no freehand sample. Lines and geometric shapes retain their original fixed plane; Ctrl + scroll still switches modes during a drawing. Update both server and client (network protocol 3).
+
 ## 0.2.1 — Lower flight drain
 
 Skybound Architect now defaults to 0.25 Stigma energy per second while active. Existing saved server configuration is preserved; use `/stigma config skybound_architect drain 0.25` to update an existing setting.
 
 ## 0.2.0 — Skybound Architect remote construction
 
-While transformed, hold a placeable block in your main hand and look at a block face within **24 blocks** of the wisp (configurable and scaled). Hold your normal use/right-click binding to begin a drawing; look around to trace on that fixed plane. Scroll to adjust extrusion layers outward from the original face. Release use to commit the preview. Hold **Ctrl + scroll** to switch between modes, even while drawing:
+While transformed, hold a placeable block in your main hand and look at a block face within **24 blocks** of the wisp (configurable and scaled). Hold your normal use/right-click binding to begin a drawing; look around to trace (geometrical modes use the starting plane; freehand follows surfaces as of 0.2.2). Scroll to adjust extrusion layers outward from the original face. Release use to commit the preview. Hold **Ctrl + scroll** to switch between modes, even while drawing:
 
-- Freehand: draw a continuous block footprint, then extrude the entire footprint.
+- Freehand: draw continuously over block faces, then extrude each section along its own normal.
 - Line: straight line between the starting and ending cells.
 - Filled square / filled circle: a square or filled disc defined by the drag width, extruded solidly.
 - Hollow cube / sphere / pyramid: drag sets the square footprint; scroll changes the outward depth/height (a cube or sphere can stretch into a cuboid or ellipsoid).
@@ -40,7 +46,7 @@ The initial Stigma belongs exclusively to the authenticated UUID of `1carus___`.
 
 Press **G** (configurable under Controls → Yamiat Stigmas) to transform into a wisp of light. Normal movement controls provide creative-style flight: WASD, jump to ascend, sneak to descend. The transformation is tethered to a fixed 3D sphere centered at the activation position. At the boundary, outward velocity is removed and the player is corrected within the sphere. Solid-block collision remains enabled, and the form ends if it cannot safely enforce the boundary.
 
-In this initial prototype, the wisp cannot attack, mine, or use blocks/items, is not invulnerable, and retains its normal collision box. Toggle off, run out of energy, die, change dimension/game mode, or disconnect to end the form. It does not grant sustained flight after deactivation. The wisp is shown using bright particles and hidden player/hand rendering; it is not yet a custom model.
+In this initial prototype, the wisp cannot attack, mine, or use blocks/items, is not invulnerable, and retains its normal collision box. Toggle off, run out of energy, die, change dimension/game mode, or disconnect to end the form. It does not grant sustained flight after deactivation. The normal player model and first-person hands are hidden; see the 0.2.2 section for the current wisp visuals.
 
 Both client and dedicated server require the mod. Ownership and energy are stored in the world's saved data; the active form is not intended to persist across logouts.
 
@@ -93,4 +99,4 @@ On Windows use `gradlew.bat build`. The source includes a dependency-free balanc
 
 ## Verification status
 
-The dependency-free balance, test-session, geometry and inventory selection rules passed 64 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.
+The dependency-free balance, test-session, geometry and inventory selection rules passed 94 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.
