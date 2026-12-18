@@ -23,3 +23,6 @@ tasks.register('stigmaRulesTest', JavaExec) {
     mainClass = 'dev.yamiat.stigmas.StigmaRulesTest'
 }
 tasks.named('check') { dependsOn stigmaRulesTest }
+
+// The regression suite is a standalone Java main, not a JUnit test class.
+tasks.named('test', Test) { failOnNoDiscoveredTests = false }

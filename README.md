@@ -61,4 +61,4 @@ On Windows use `gradlew.bat build`. The source includes a dependency-free balanc
 
 ## Verification status
 
-The balance-rule checks run independently of Minecraft. The Minecraft/NeoForge build and live client/server behavior must be verified before distribution. The development workspace currently cannot resolve Gradle plugin dependencies over its Java network connection.
+The dependency-free balance rules passed 12 checks. GitHub Actions compiles the mod and runs the checks using Java 21; the workflow also publishes a JAR artifact on success. The first CI run compiled the Minecraft/NeoForge sources successfully. Live client/dedicated-server gameplay, including visuals and movement under latency, still requires testing.

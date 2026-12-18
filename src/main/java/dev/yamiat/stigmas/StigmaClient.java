@@ -23,12 +23,12 @@ public final class StigmaClient {
         "key.yamiat_stigmas.toggle", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G,
         "key.categories.yamiat_stigmas");
 
-    @EventBusSubscriber(modid = YamiatStigmas.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid = YamiatStigmas.ID, value = Dist.CLIENT)
     public static final class Registration {
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent event) { event.register(TOGGLE); }
     }
 
-    @EventBusSubscriber(modid = YamiatStigmas.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+    @EventBusSubscriber(modid = YamiatStigmas.ID, value = Dist.CLIENT)
     public static final class Gameplay {
         @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
